@@ -1,16 +1,22 @@
+
 pipeline {
     agent {
         docker {
-            image 'my-maven-git:latest'
+            image 'my-maven-git'
+            args '--network ci-network'
         }
     }
 
     options {
-        skipDefaultCheckout()
+        skipDefaultCheckout(true)
+    }
+
+    environment {
+        SONAR_HOST_URL = 'http://sonarqube:9000'
     }
 
     stages {
-        stage('Checkout') {
+        stage('Clone') {
             steps {
                 checkout scm
             }
@@ -18,25 +24,23 @@ pipeline {
 
         stage('Build') {
             steps {
-                dir('maven') {
-                    sh 'mvn -B -Dmaven.repo.local="$WORKSPACE/.m2/repository" clean compile'
-                }
+                sh 'mvn clean verify'
             }
         }
 
-        stage('Test') {
+        stage('SonarQube Analysis') {
             steps {
-                dir('maven') {
-                    sh 'mvn -B -Dmaven.repo.local="$WORKSPACE/.m2/repository" test'
-                }
-            }
-        }
-
-        stage('Run') {
-            steps {
-                dir('maven') {
-                    sh 'mvn -B -Dmaven.repo.local="$WORKSPACE/.m2/repository" package -DskipTests'
-                    sh 'java -jar target/maven-1.1.1-SNAPSHOT.jar'
+                withCredentials([
+                    string(
+                        credentialsId: 'sonar-token',
+                        variable: 'SONAR_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
+                        -Dsonar.projectKey=TPPipeLine-BibilouAdam \
+                        -Dsonar.host.url=$SONAR_HOST_URL
+                    '''
                 }
             }
         }
@@ -44,10 +48,10 @@ pipeline {
 
     post {
         success {
-            echo 'Pipeline executed successfully!'
+            echo 'Pipeline termine avec succes'
         }
         failure {
-            echo 'Pipeline failed!'
+            echo 'Echec du pipeline'
         }
     }
 }
