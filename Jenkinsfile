@@ -1,3 +1,4 @@
+
 pipeline {
     agent {
         docker {
@@ -23,23 +24,27 @@ pipeline {
 
         stage('Build') {
             steps {
-                sh 'mvn clean verify'
+                dir('maven') {
+                    sh 'mvn clean verify'
+                }
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
-                withCredentials([
-                    string(
-                        credentialsId: 'sonar-token',
-                        variable: 'SONAR_TOKEN'
-                    )
-                ]) {
-                    sh '''
-                        mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
-                        -Dsonar.projectKey=TPPipeLine-BibilouAdam \
-                        -Dsonar.host.url=$SONAR_HOST_URL
-                    '''
+                dir('maven') {
+                    withCredentials([
+                        string(
+                            credentialsId: 'sonar-token',
+                            variable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        sh '''
+                            mvn sonar:sonar \
+                            -Dsonar.projectKey=TPPipeLine-BibilouAdam \
+                            -Dsonar.host.url=$SONAR_HOST_URL
+                        '''
+                    }
                 }
             }
         }
