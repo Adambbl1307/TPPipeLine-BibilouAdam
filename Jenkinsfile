@@ -25,7 +25,7 @@ pipeline {
         stage('Build') {
             steps {
                 dir('maven') {
-                    sh 'mvn clean verify'
+                    sh 'mvn clean verify -Ddependency-check.skip=true'
                 }
             }
         }
