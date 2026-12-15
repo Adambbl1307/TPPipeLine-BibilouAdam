@@ -25,7 +25,7 @@ pipeline {
         stage('Build') {
             steps {
                 dir('maven') {
-                    sh 'mvn clean verify -Ddependency-check.skip=true'
+                    sh 'mvn -B clean verify -Ddependency-check.skip=true'
                 }
             }
         }
@@ -40,7 +40,7 @@ pipeline {
                         )
                     ]) {
                         sh '''
-                            mvn sonar:sonar \
+                            mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
                             -Dsonar.projectKey=TPPipeLine-BibilouAdam \
                             -Dsonar.host.url=$SONAR_HOST_URL
                         '''
