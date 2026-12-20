@@ -33,10 +33,43 @@ La classe `maven.Hello` a été compilée et exécutée séparément avec OpenJD
 
 ## Exécution Jenkins et Slack
 
-Pour valider l'intégration, comparer le numéro affiché dans Jenkins à celui reçu dans Slack et vérifier la présence du JAR. Les captures du même build permettent de relier la compilation au message reçu.
+Le 20 décembre 2026 à 23 h 18, le build n°1 de la branche dédiée a réussi dans Jenkins 2.528.2. Le JAR a été archivé et Slack a reçu le message `SUCCESS | SlackPipeLine-BibilouAdam #1 | Voir le build` dans `#jenkins-ci`.
 
-<!-- PREUVES -->
+| Indicateur | Résultat observé |
+|---|---|
+| Statut Jenkins | Finished: SUCCESS |
+| Durée du build | 37 s |
+| Artefact | maven-1.1.1-SNAPSHOT.jar (2,47 KiB) |
+| Notification Slack | Reçue, build n°1 |
+| Identifiant du credential | slack-token |
+
+Lors de l’installation du plugin, Jenkins a signalé une erreur DNS temporaire. La résolution de `updates.jenkins.io` a ensuite été vérifiée depuis PowerShell et depuis le conteneur. Le test de connexion Slack a réussi.
+
+### Captures de réalisation
+
+**1. Configuration Slack et test de connexion réussi**
+
+![Configuration Slack dans Jenkins](01-configuration-slack.webp)
+
+**2. Démarrage du pipeline et de l’agent Docker**
+
+![Début du journal Jenkins](02-console-debut.webp)
+
+**3. Fin du journal et réussite de l’envoi**
+
+![Fin du journal Jenkins](03-console-succes.webp)
+
+**4. Résumé du build et JAR archivé**
+
+![Résultat du build n°1](04-build-reussi.webp)
+
+**5. Notification reçue dans Slack**
+
+![Notification de succès dans Slack](05-notification-slack.webp)
+
+Le scénario réussi est validé. Le scénario d’échec est prévu dans le Jenkinsfile, mais n’a pas été testé lors de cette exécution.
 
 ## Conclusion
 
 Le bloc final centralise la notification de tous les résultats. Le numéro de build permet d’identifier immédiatement l’exécution concernée et le lien mène au journal utile au diagnostic.
+
