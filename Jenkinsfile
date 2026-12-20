@@ -1,61 +1,37 @@
-
 pipeline {
-    agent {
-        docker {
-            image 'my-maven-git'
-            args '--network ci-network'
-        }
+    agent { docker { image 'my-maven-git' } }
+    options { skipDefaultCheckout(true) }
+    parameters {
+        string(name: 'SLACK_CHANNEL', defaultValue: '#jenkins-ci',
+               description: 'Canal Slack du TP ou identifiant du canal')
     }
-
-    options {
-        skipDefaultCheckout(true)
-    }
-
-    environment {
-        SONAR_HOST_URL = 'http://sonarqube:9000'
-    }
-
     stages {
         stage('Clone') {
-            steps {
-                checkout scm
-            }
+            steps { checkout scm }
         }
-
-        stage('Build') {
+        stage('Build Maven') {
             steps {
                 dir('maven') {
-                    sh 'mvn -B clean verify -Ddependency-check.skip=true'
+                    sh 'mvn -B -ntp clean package'
+                    sh 'java -jar target/maven-1.1.1-SNAPSHOT.jar'
                 }
             }
         }
-
-        stage('SonarQube Analysis') {
-            steps {
-                dir('maven') {
-                    withCredentials([
-                        string(
-                            credentialsId: 'sonar-token',
-                            variable: 'SONAR_TOKEN'
-                        )
-                    ]) {
-                        sh '''
-                            mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
-                            -Dsonar.projectKey=TPPipeLine-BibilouAdam \
-                            -Dsonar.host.url=$SONAR_HOST_URL
-                        '''
-                    }
-                }
-            }
+        stage('Archivage') {
+            steps { archiveArtifacts artifacts: 'maven/target/*.jar', fingerprint: true }
         }
     }
-
     post {
-        success {
-            echo 'Pipeline termine avec succes'
-        }
-        failure {
-            echo 'Echec du pipeline'
+        always {
+            script {
+                def result = currentBuild.currentResult
+                def shade = result == 'SUCCESS' ? 'good' : (result == 'FAILURE' ? 'danger' : 'warning')
+                slackSend channel: params.SLACK_CHANNEL.trim(),
+                          tokenCredentialId: 'slack-token', botUser: true,
+                          color: shade, failOnError: true,
+                          message: "${result} | ${env.JOB_NAME} #${env.BUILD_NUMBER} | <${env.BUILD_URL}|Voir le build>"
+                echo 'Notification Slack envoyée.'
+            }
         }
     }
 }
