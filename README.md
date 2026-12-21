@@ -17,7 +17,7 @@ Intégrer l'analyse statique de sécurité du code (SAST) à un pipeline Jenkins
 | Hachage MD5 | Algorithme inadapté pour protéger les mots de passe | Fonction spécialisée de dérivation, par exemple Argon2id |
 | Génération aléatoire pour un code de sécurité | Valeur potentiellement prévisible | SecureRandom et conception adaptée au besoin |
 
-Les exemples illustrent des risques de sécurité. La détection effective dépend de la version et du profil de qualité SonarQube. SonarQube Community Build peut signaler des Security Hotspots à examiner. L'analyse de flux avancée pour les injections nécessite une édition supérieure. Aucun nombre de vulnérabilités détectées n'est annoncé avant l'exécution.
+Les exemples illustrent des risques de sécurité. La détection effective dépend de la version et du profil de qualité SonarQube. SonarQube Community Build peut signaler des constructions à examiner. L'analyse de flux avancée pour les injections nécessite une édition supérieure. Les résultats observés sont documentés ci-dessous.
 
 ## Architecture
 
@@ -52,15 +52,64 @@ Ce TP utilise la phase package. Le contrôle OWASP exécuté pendant verify dans
 
 5. Lancer un build. Vérifier le JAR, le journal Maven et SonarScanner. Ouvrir http://localhost:9000/dashboard?id=SonarQubePipeLine-BibilouAdam puis examiner Issues, Security Hotspots et Quality Gate.
 
-## Vérification avant exécution CI
+## Résultats de l'exécution
 
-Les deux classes Java ont été compilées avec OpenJDK 21 (options source et cible 8). La classe Hello a également été exécutée et affiche son message habituel. La compilation Maven complète et l'analyse SonarQube restent à confirmer dans l'environnement Jenkins.
+Le 21 décembre 2026, le build Jenkins n°1 (Jenkins 2.528.2) a réussi sur la branche dédiée. Les deux classes Java sont compilées par Maven, l'application Hello est exécutée et le JAR est archivé. Le rapport SAST a été transmis à SonarQube Community Build 26.12.0.136340. Le journal indique `ANALYSIS SUCCESSFUL`, `BUILD SUCCESS` et `Finished: SUCCESS`.
 
-## Résultats et captures
+- Révision analysée : `309f30779b864a6e71d5830ed1a1933998d204ce`.
+- Durée de l'analyse : 7,640 s.
+- Durée totale de l'étape Maven SonarScanner : 19,501 s.
+- Clé SonarQube : `SonarQubePipeLine-BibilouAdam` (nom affiché : maven).
+- Quality Gate : **Passed**.
 
-<!-- CAPTURES_ET_RESULTATS -->
+| Indicateur (Overall Code) | Résultat |
+|---|---|
+| Lignes de code | 35 |
+| Issues distinctes | 4 |
+| Security | 3 issues, note D |
+| Reliability | 1 issue, note D |
+| Maintainability | 1 issue, note A |
+| Coverage | 0,0 % |
+| Duplications | 0,0 % |
+| Security Hotspots / Accepted issues | 0 / 0 |
+| Effort estimé | 1 h 05 min |
 
-L'exécution CI, les problèmes signalés et le résultat du Quality Gate seront documentés avec les captures réelles du TP.
+Une issue peut impacter plusieurs qualités logicielles. La requête SQL dynamique apparaît dans Security et Maintainability, d'où quatre issues distinctes plutôt que cinq. Le Quality Gate a réussi selon sa configuration, sans garantir l'absence de faiblesses.
+
+## Analyse des issues et remédiation
+
+Les quatre issues ouvertes se trouvent dans SecurityLab.java.
+
+| Problème | Impact et sévérité | Correction recommandée |
+|---|---|---|
+| MD5, ligne 34 | Security / High | Fonction spécialisée de dérivation de mot de passe, comme Argon2id |
+| Création répétée de Random, ligne 39 | Reliability / High | Réutiliser une instance adaptée |
+| Construction dynamique d'une requête SQL, ligne 21 | Security / Medium ; Maintainability / Low | PreparedStatement et paramètres |
+| Pseudo-aléatoire non cryptographique, ligne 39 | Security / Medium | SecureRandom pour une valeur de sécurité |
+
+La version Community signale une construction SQL à examiner, mais ne réalise pas l'analyse de flux avancée des injections critiques SQL/XSS. Le fragment HTML non échappé constitue un exemple de risque XSS qui n'a pas été signalé lors de cette analyse. Le succès du pipeline signifie que le rapport a été transmis et le Quality Gate passé, pas que le code est exempt de problèmes.
+
+## Captures d'exécution
+
+### Démarrage du build Jenkins
+
+![Clonage Git et lancement de l'agent Docker](sonar-01-jenkins-clone.webp)
+
+### Jenkins et SonarScanner : succès
+
+![Analyse et build terminés avec succès](sonar-02-jenkins-succes.webp)
+
+### SonarQube : Quality Gate et métriques
+
+![Résultats de l'analyse du code global](sonar-03-quality-gate.webp)
+
+### SonarQube : issues détectées
+
+![Les quatre issues dans SecurityLab.java](sonar-04-issues.webp)
+
+## Conclusion
+
+Le TP valide l'intégration GitHub, Jenkins, Maven et SonarQube via Docker. Les faiblesses pédagogiques restent isolées et intentionnelles, afin de conserver un exemple d'analyse statique reproductible. Les corrections recommandées sont documentées sans prétendre qu'elles ont été implémentées ou testées. Aucun token n'est publié.
 
 ## Références
 
