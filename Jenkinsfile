@@ -1,4 +1,3 @@
-
 pipeline {
     agent {
         docker {
@@ -6,56 +5,37 @@ pipeline {
             args '--network ci-network'
         }
     }
-
-    options {
-        skipDefaultCheckout(true)
-    }
-
+    options { skipDefaultCheckout(true) }
     environment {
         SONAR_HOST_URL = 'http://sonarqube:9000'
     }
-
     stages {
         stage('Clone') {
-            steps {
-                checkout scm
-            }
+            steps { checkout scm }
         }
-
-        stage('Build') {
+        stage('Build Maven') {
             steps {
                 dir('maven') {
-                    sh 'mvn -B clean verify -Ddependency-check.skip=true'
+                    sh 'mvn -B -ntp clean package'
+                    sh 'java -jar target/maven-1.1.1-SNAPSHOT.jar'
                 }
+                archiveArtifacts artifacts: 'maven/target/*.jar', fingerprint: true
             }
         }
-
-        stage('SonarQube Analysis') {
+        stage('Analyse SAST SonarQube') {
             steps {
                 dir('maven') {
-                    withCredentials([
-                        string(
-                            credentialsId: 'sonar-token',
-                            variable: 'SONAR_TOKEN'
-                        )
-                    ]) {
+                    withCredentials([string(credentialsId: 'sonar-sast-token', variable: 'SONAR_TOKEN')]) {
                         sh '''
-                            mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
-                            -Dsonar.projectKey=TPPipeLine-BibilouAdam \
-                            -Dsonar.host.url=$SONAR_HOST_URL
+                            mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
+                            -Dsonar.projectKey=SonarQubePipeLine-BibilouAdam \
+                            -Dsonar.host.url=$SONAR_HOST_URL \
+                            -Dsonar.sources=src/main/java \
+                            -Dsonar.qualitygate.wait=false
                         '''
                     }
                 }
             }
-        }
-    }
-
-    post {
-        success {
-            echo 'Pipeline termine avec succes'
-        }
-        failure {
-            echo 'Echec du pipeline'
         }
     }
 }
